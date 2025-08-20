@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API vs MCP: Интерактивная презентация с озвучкой</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #34495e;
+            --transition: all 0.3s ease;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, var(--primary), var(--dark));
+            color: var(--light);
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        header {
+            text-align: center;
+            padding: 20px 0;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: var(--light);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--secondary);
+            margin-bottom: 30px;
+        }
+        
+        .voice-controls {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .voice-btn {
+            background: var(--secondary);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            padding: 12px 25px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+        
+        .voice-btn:hover {
+            background: #2980b9;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .voice-btn.stop {
+            background: var(--accent);
+        }
+        
+        .voice-btn.stop:hover {
+            background: #c0392b;
+        }
+        
+        .voice-select {
+            padding: 10px 15px;
+            border-radius: 50px;
+            border: 2px solid var(--secondary);
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            cursor: pointer;
+            min-width: 250px;
+        }
+        
+        .voice-select option {
+            background: var(--dark);
+            padding: 10px;
+        }
+        
+        .voice-info {
+            width: 100%;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #bbb;
+            margin-top: 10px;
+        }
+        
+        .nav-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 30px;
+            color: var(--light);
+            padding: 12px 24px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 600;
+        }
+        
+        .nav-btn:hover {
+            background: var(--secondary);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .nav-btn.active {
+            background: var(--secondary);
+            box-shadow: 0 0 15px rgba(52, 152, 219, 0.5);
+        }
+        
+        .slides-container {
+            position: relative;
+            min-height: 500px;
+            perspective: 1000px;
+        }
+        
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            opacity: 0;
+            transform: rotateY(50deg) translateZ(-100px);
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow-y: auto;
+        }
+        
+        .slide.active {
+            opacity: 1;
+            transform: rotateY(0) translateZ(0);
+            z-index: 10;
+        }
+        
+        .slide-title {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: var(--secondary);
+            text-align: center;
+        }
+        
+        .slide-content {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+        
+        .slide-content ul {
+            padding-left: 30px;
+            margin: 15px 0;
+        }
+        
+        .slide-content li {
+            margin-bottom: 10px;
+        }
+        
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .comparison-table th, .comparison-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .comparison-table th {
+            background: var(--secondary);
+            color: white;
+        }
+        
+        .comparison-table tr:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .code-block {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            overflow-x: auto;
+        }
+        
+        .visualization {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+        
+        .visual-box {
+            width: 200px;
+            height: 200px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            margin: 10px;
+            transition: var(--transition);
+            text-align: center;
+        }
+        
+        .visual-box:hover {
+            transform: scale(1.05);
+            background: rgba(255, 255, 255, 0.15);
+        }
+        
+        .visual-box h3 {
+            margin-bottom: 15px;
+            color: var(--secondary);
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            margin-top: 30px;
+        }
+        
+        .control-btn {
+            background: var(--secondary);
+            border: none;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            margin: 0 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            color: white;
+            transition: var(--transition);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .control-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .progress-bar {
+            height: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            background: var(--secondary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 20px;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .slide {
+                padding: 20px;
+            }
+            
+            .slide-title {
+                font-size: 1.8rem;
+            }
+            
+            .visual-box {
+                width: 150px;
+                height: 150px;
+            }
+            
+            .voice-controls {
+                flex-direction: column;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>API vs MCP: Озвученная презентация</h1>
+            <p class="subtitle">Интерактивная презентация с возможностью озвучки с помощью технологии Text-to-Speech</p>
+        </header>
+        
+        <div class="voice-controls">
+            <button class="voice-btn" id="play-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                Озвучить текущий слайд
+            </button>
+            
+            <button class="voice-btn stop" id="stop-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="6" y="4" width="4" height="16"></rect>
+                    <rect x="14" y="4" width="4" height="16"></rect>
+                </svg>
+                Остановить озвучку
+            </button>
+            
+            <select class="voice-select" id="voice-select">
+                <option value="">Загрузка голосов...</option>
+            </select>
+            <div class="voice-info" id="voice-info">
+                Для русского языка рекомендуются браузеры Chrome или Edge
+            </div>
+        </div>
+        
+        <div class="nav-container">
+            <button class="nav-btn active" data-slide="0">Введение</button>
+            <button class="nav-btn" data-slide="1">Что такое API?</button>
+            <button class="nav-btn" data-slide="2">Что такое MCP?</button>
+            <button class="nav-btn" data-slide="3">Сравнение</button>
+            <button class="nav-btn" data-slide="4">Примеры использования</button>
+            <button class="nav-btn" data-slide="5">Заключение</button>
+        </div>
+        
+        <div class="slides-container">
+            <!-- Slide 1: Introduction -->
+            <div class="slide active">
+                <h2 class="slide-title">Введение в тему</h2>
+                <div class="slide-content">
+                    <p>В современной разработке программного обеспечения два термина часто вызывают вопросы: API и MCP.</p>
+                    <p>Хотя оба относятся к взаимодействию между компонентами системы, они решают разные задачи и используются в различных контекстах.</p>
+                    <p>В этой презентации мы подробно разберем:</p>
+                    <ul>
+                        <li>Что такое API и для чего он используется</li>
+                        <li>Что такое MCP и его основные особенности</li>
+                        <li>Ключевые различия между этими концепциями</li>
+                        <li>Примеры использования каждого подхода</li>
+                    </ul>
+                </div>
+                <div class="visualization">
+                    <div class="visual-box">
+                        <h3>API</h3>
+                        <p>Интерфейс для взаимодействия между приложениями</p>
+                    </div>
+                    <div class="visual-box">
+                        <h3>MCP</h3>
+                        <p>Протокол для управления контекстом моделей</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Slide 2: What is API -->
+            <div class="slide">
+                <h2 class="slide-title">Что такое API?</h2>
+                <div class="slide-content">
+                    <p><strong>API (Application Programming Interface)</strong> — это набор правил и protocols, который позволяет различным программным приложениям взаимодействовать друг с другом.</p>
+                    
+                    <p>Основные характеристики API:</p>
+                    <ul>
+                        <li>Определяет методы и форматы данных для взаимодействия</li>
+                        <li>Обеспечивает стандартный способ доступа к функциональности</li>
+                        <li>Абстрагирует внутреннюю реализацию</li>
+                        <li>Может быть RESTful, GraphQL, SOAP и др.</li>
+                    </ul>
+                    
+                    <div class="code-block">
+                        // Пример REST API запроса<br>
+                        fetch('https://api.example.com/users')<br>
+                        &nbsp;&nbsp;.then(response => response.json())<br>
+                        &nbsp;&nbsp;.then(data => console.log(data));
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Slide 3: What is MCP -->
+            <div class="slide">
+                <h2 class="slide-title">Что такое MCP?</h2>
+                <div class="slide-content">
+                    <p><strong>MCP (Model Context Protocol)</strong> — это протокол, разработанный для управления контекстом в машинном обучении и AI-моделях.</p>
+                    
+                    <p>Основные особенности MCP:</p>
+                    <ul>
+                        <li>Обеспечивает эффективное управление контекстом для AI-моделей</li>
+                        <li>Позволяет динамически адаптировать поведение модели</li>
+                        <li>Упрощает работу с большими объемами контекстной информации</li>
+                        <li>Оптимизирует взаимодействие между моделями и данными</li>
+                    </ul>
+                    
+                    <p>MCP особенно важен для работы с большими языковыми моделями (LLM), где управление контекстом является критически важным.</p>
+                </div>
+            </div>
+            
+            <!-- Slide 4: Comparison -->
+            <div class="slide">
+                <h2 class="slide-title">Сравнение API и MCP</h2>
+                <div class="slide-content">
+                    <table class="comparison-table">
+                        <tr>
+                            <th>Аспект</th>
+                            <th>API</th>
+                            <th>MCP</th>
+                        </tr>
+                        <tr>
+                            <td>Основная цель</td>
+                            <td>Взаимодействие между приложениями</td>
+                            <td>Управление контекстом для моделей</td>
+                        </tr>
+                        <tr>
+                            <td>Уровень абстракции</td>
+                            <td>Уровень приложения</td>
+                            <td>Уровень модели/данных</td>
+                        </tr>
+                        <tr>
+                            <td>Типичные use cases</td>
+                            <td>Интеграция сервисов, веб-приложения</td>
+                            <td>AI-модели, машинное обучение</td>
+                        </tr>
+                        <tr>
+                            <td>Формат данных</td>
+                            <td>JSON, XML, Protobuf</td>
+                            <td>Специализированные форматы для моделей</td>
+                        </tr>
+                        <tr>
+                            <td>Протоколы</td>
+                            <td>REST, GraphQL, SOAP, gRPC</td>
+                            <td>Специализированный протокол для контекста</td>
+                        </tr>
+                    </table>
+                    
+                    <p>Ключевое различие: API фокусируется на взаимодействии между приложениями, в то время как MCP специализируется на управлении контекстом для AI-моделей.</p>
+                </div>
+            </div>
+            
+            <!-- Slide 5: Use Cases -->
+            <div class="slide">
+                <h2 class="slide-title">Примеры использования</h2>
+                <div class="slide-content">
+                    <h3>Типичные сценарии использования API:</h3>
+                    <ul>
+                        <li>Интеграция платежных систем в веб-приложения</li>
+                        <li>Получение данных из социальных сетей</li>
+                        <li>Взаимодействие микросервисов в распределенных системах</li>
+                        <li>Предоставление доступа к данным сторонним разработчикам</li>
+                    </ul>
+                    
+                    <h3>Типичные сценарии использования MCP:</h3>
+                    <ul>
+                        <li>Управление контекстом для больших языковых моделей (LLM)</li>
+                        <li>Динамическая адаптация AI-моделей к изменяющимся данным</li>
+                        <li>Оптимизация работы с контекстом в реальном времени</li>
+                        <li>Персонализация поведения моделей на основе контекста</li>
+                    </ul>
+                    
+                    <div class="visualization">
+                        <div class="visual-box">
+                            <h3>API Use Case</h3>
+                            <p>Платежная система</p>
+                        </div>
+                        <div class="visual-box">
+                            <h3>MCP Use Case</h3>
+                            <p>Адаптивная AI-модель</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Slide 6: Conclusion -->
+            <div class="slide">
+                <h2 class="slide-title">Заключение</h2>
+                <div class="slide-content">
+                    <p>И API, и MCP являются важными концепциями в современной разработке, но служат разным целям:</p>
+                    
+                    <ul>
+                        <li><strong>API</strong> — это стандартный способ взаимодействия между приложениями и сервисами</li>
+                        <li><strong>MCP</strong> — это специализированный протокол для управления контекстом в AI-моделях</li>
+                    </ul>
+                    
+                    <p>Выбор между ними зависит от конкретной задачи:</p>
+                    <ul>
+                        <li>Для интеграции приложений и сервисов используйте API</li>
+                        <li>Для работы с AI-моделями и управления контекстом рассмотрите MCP</li>
+                    </ul>
+                    
+                    <p>В некоторых сложных системах могут использоваться оба подхода для разных компонентов.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="control-btn" id="prev-btn">←</button>
+            <button class="control-btn" id="next-btn">→</button>
+        </div>
+        
+        <div class="progress-bar">
+            <div class="progress" id="progress"></div>
+        </div>
+        
+        <footer>
+            <p>Интерактивная презентация с озвучкой: Отличие API от MCP | Создано для образовательных целей</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const slides = document.querySelectorAll('.slide');
+            const navButtons = document.querySelectorAll('.nav-btn');
+            const prevButton = document.getElementById('prev-btn');
+            const nextButton = document.getElementById('next-btn');
+            const progressBar = document.getElementById('progress');
+            const playButton = document.getElementById('play-btn');
+            const stopButton = document.getElementById('stop-btn');
+            const voiceSelect = document.getElementById('voice-select');
+            const voiceInfo = document.getElementById('voice-info');
+            
+            let currentSlide = 0;
+            let speechSynthesis = window.speechSynthesis;
+            let speechUtterance = null;
+            let voices = [];
+            
+            // Initialize presentation
+            updateSlide();
+            setTimeout(loadVoices, 500); // Задержка для загрузки голосов
+            
+            // Load available voices
+            function loadVoices() {
+                voices = speechSynthesis.getVoices();
+                voiceSelect.innerHTML = '';
+                
+                // Filter for Russian voices first
+                const russianVoices = voices.filter(voice => voice.lang.includes('ru') || voice.lang.includes('RU'));
+                const otherVoices = voices.filter(voice => !voice.lang.includes('ru') && !voice.lang.includes('RU'));
+                
+                if (russianVoices.length > 0) {
+                    const optionGroup = document.createElement('optgroup');
+                    optionGroup.label = 'Русские голоса';
+                    
+                    russianVoices.forEach(voice => {
+                        const option = document.createElement('option');
+                        option.value = voice.name;
+                        option.textContent = `${voice.name} (${voice.lang})`;
+                        optionGroup.appendChild(option);
+                    });
+                    
+                    voiceSelect.appendChild(optionGroup);
+                    voiceInfo.textContent = `Доступно ${russianVoices.length} русских голосов`;
+                } else {
+                    voiceInfo.textContent = 'Русские голоса не найдены. Рекомендуется использовать Chrome или Edge для лучшей поддержки.';
+                }
+                
+                if (otherVoices.length > 0) {
+                    const optionGroup = document.createElement('optgroup');
+                    optionGroup.label = 'Другие голоса';
+                    
+                    otherVoices.forEach(voice => {
+                        const option = document.createElement('option');
+                        option.value = voice.name;
+                        option.textContent = `${voice.name} (${voice.lang})`;
+                        optionGroup.appendChild(option);
+                    });
+                    
+                    voiceSelect.appendChild(optionGroup);
+                }
+                
+                // Если голоса все еще не загружены, попробуем еще раз
+                if (voices.length === 0) {
+                    setTimeout(loadVoices, 1000);
+                }
+            }
+            
+            // If voices are not loaded yet, wait for them
+            if (speechSynthesis.onvoiceschanged !== undefined) {
+                speechSynthesis.onvoiceschanged = loadVoices;
+            }
+            
+            // Speak the current slide content
+            function speakSlide() {
+                // Stop any ongoing speech
+                stopSpeech();
+                
+                const activeSlide = document.querySelector('.slide.active');
+                const title = activeSlide.querySelector('.slide-title').textContent;
+                const content = activeSlide.querySelector('.slide-content').textContent;
+                
+                const textToSpeak = `${title}. ${content}`;
+                
+                speechUtterance = new SpeechSynthesisUtterance(textToSpeak);
+                
+                // Set voice if selected
+                const selectedVoiceName = voiceSelect.value;
+                if (selectedVoiceName) {
+                    const selectedVoice = voices.find(voice => voice.name === selectedVoiceName);
+                    if (selectedVoice) {
+                        speechUtterance.voice = selectedVoice;
+                        speechUtterance.lang = selectedVoice.lang;
+                    }
+                } else {
+                    // Try to use Russian by default
+                    const russianVoice = voices.find(voice => voice.lang.includes('ru') || voice.lang.includes('RU'));
+                    if (russianVoice) {
+                        speechUtterance.voice = russianVoice;
+                        speechUtterance.lang = russianVoice.lang;
+                    }
+                }
+                
+                speechUtterance.rate = 0.9;
+                speechUtterance.pitch = 1.0;
+                speechUtterance.volume = 1;
+                
+                speechUtterance.onend = function() {
+                    playButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg> Озвучить текущий слайд`;
+                };
+                
+                playButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="6" y="4" width="4" height="16"></rect>
+                    <rect x="14" y="4" width="4" height="16"></rect>
+                </svg> Пауза`;
+                
+                speechSynthesis.speak(speechUtterance);
+            }
+            
+            // Stop speech
+            function stopSpeech() {
+                if (speechSynthesis.speaking) {
+                    speechSynthesis.cancel();
+                    playButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg> Озвучить текущий слайд`;
+                }
+            }
+            
+            // Event listeners for voice controls
+            playButton.addEventListener('click', function() {
+                if (speechSynthesis.speaking && !speechSynthesis.paused) {
+                    speechSynthesis.pause();
+                    playButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg> Продолжить`;
+                } else if (speechSynthesis.speaking && speechSynthesis.paused) {
+                    speechSynthesis.resume();
+                    playButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="6" y="4" width="4" height="16"></rect>
+                        <rect x="14" y="4" width="4" height="16"></rect>
+                    </svg> Пауза`;
+                } else {
+                    speakSlide();
+                }
+            });
+            
+            stopButton.addEventListener('click', stopSpeech);
+            
+            // Navigation buttons event listeners
+            navButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    stopSpeech();
+                    currentSlide = parseInt(this.getAttribute('data-slide'));
+                    updateSlide();
+                });
+            });
+            
+            // Previous and next buttons
+            prevButton.addEventListener('click', function() {
+                stopSpeech();
+                if (currentSlide > 0) {
+                    currentSlide--;
+                    updateSlide();
+                }
+            });
+            
+            nextButton.addEventListener('click', function() {
+                stopSpeech();
+                if (currentSlide < slides.length - 1) {
+                    currentSlide++;
+                    updateSlide();
+                }
+            });
+            
+            // Keyboard navigation
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'ArrowLeft' && currentSlide > 0) {
+                    stopSpeech();
+                    currentSlide--;
+                    updateSlide();
+                } else if (e.key === 'ArrowRight' && currentSlide < slides.length - 1) {
+                    stopSpeech();
+                    currentSlide++;
+                    updateSlide();
+                } else if (e.key === ' ') {
+                    // Space bar to play/pause
+                    e.preventDefault();
+                    if (speechSynthesis.speaking && !speechSynthesis.paused) {
+                        speechSynthesis.pause();
+                        playButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                        </svg> Продолжить`;
+                    } else if (speechSynthesis.speaking && speechSynthesis.paused) {
+                        speechSynthesis.resume();
+                        playButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="6" y="4" width="4" height="16"></rect>
+                            <rect x="14" y="4" width="4" height="16"></rect>
+                        </svg> Пауза`;
+                    } else {
+                        speakSlide();
+                    }
+                }
+            });
+            
+            // Update slide function
+            function updateSlide() {
+                // Hide all slides
+                slides.forEach(slide => {
+                    slide.classList.remove('active');
+                });
+                
+                // Show current slide
+                slides[currentSlide].classList.add('active');
+                
+                // Update navigation buttons
+                navButtons.forEach(button => {
+                    button.classList.remove('active');
+                });
+                navButtons[currentSlide].classList.add('active');
+                
+                // Update progress bar
+                progressBar.style.width = `${((currentSlide + 1) / slides.length) * 100}%`;
+            }
+            
+            // Add animation to visual boxes on scroll
+            const visualBoxes = document.querySelectorAll('.visual-box');
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.transform = 'scale(1.05)';
+                        entry.target.style.transition = 'transform 0.5s ease';
+                        setTimeout(() => {
+                            entry.target.style.transform = 'scale(1)';
+                        }, 500);
+                    }
+                });
+            }, { threshold: 0.5 });
+            
+            visualBoxes.forEach(box => {
+                observer.observe(box);
+            });
+        });
+    </script>
+</body>
+</html>
